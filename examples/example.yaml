@@ -1,0 +1,100 @@
+merge:
+  config:
+    models:
+      - model: psmathur/orca_mini_v3_13b
+        parameters:
+          density: 0.3
+      - model: garage-bAInd/Platypus2-13B
+        parameters:
+          density: 0.3
+      - model: WizardLM/WizardMath-13B-V1.0
+        parameters:
+          density: 0.3
+    merge_method: ties
+    base_model: TheBloke/Llama-2-13B-fp16
+    parameters:
+      normalize: true
+      int8_mask: true
+    dtype: float16
+
+
+evaluate:
+  config:
+    model: hf
+    model_args:
+      - pretrained: /shared_storage/merged/llama3-1b-linear
+      - dtype: bfloat16
+      - trust_remote_code: true
+      - device_map: auto
+      - load_in_8bit: false
+    
+    # Task configuration
+    tasks:  # List of tasks to evaluate
+      - arc_easy
+      - arc_challenge
+      - hellaswag
+      - mmlu_abstract_algebra
+    num_fewshot: 3  # Number of few-shot examples (0 for zero-shot)
+    
+    # Generation configuration
+    gen_kwargs:  # Arguments for text generation
+      - temperature: 0.7
+      - top_p: 0.9
+      - top_k: 40
+      - max_new_tokens: 100
+      - do_sample: true
+    
+    # Hardware and performance settings
+    device: cuda:0  # Can be 'cuda', 'cuda:0', 'cpu', 'mps'
+    batch_size: auto  # Can be integer or 'auto'
+    max_batch_size: 64  # Maximum batch size when using 'auto'
+    
+    # Output and logging configuration
+    output_path: /shared_storage/eval_results/llama3-1b-linear
+    log_samples: true  # Save per-document outputs
+    limit: 0.5  # Evaluate only 50% of documents per task
+    
+    # Caching configuration
+    use_cache: /path/to/sqlite_cache  # Path for caching results
+    cache_requests: true  # Can be 'true', 'refresh', or 'delete'
+    
+    # Debug and integrity settings
+    check_integrity: true  # Run task integrity tests
+    write_out: true  # Print first document format
+    show_config: true  # Print task configurations
+    
+    # Additional task paths
+    include_path: /path/to/custom/tasks  # Folder with custom task YAMLs
+    
+    # Chat and prompt settings
+    system_instruction: "You are a helpful AI assistant."
+    apply_chat_template: claude-v1  # Template name or true for default
+    fewshot_as_multiturn: true  # Treat few-shot as conversation
+    predict_only: false  # Generate outputs without metrics
+    
+    # Random seed configuration
+    seed: 
+      - random: 0
+      - numpy: 1234
+      - torch: 1234
+    
+    # Logging configuration
+    wandb_args:  # Weights & Biases logging
+      - project: test-project
+      - name: test-run
+      - step: 123
+    
+    hf_hub_log_args:  # HuggingFace Hub logging
+      - hub_results_org: EleutherAI
+      - details_repo_name: lm-eval-results
+      - results_repo_name: lm-eval-results
+      - push_results_to_hub: true
+      - push_samples_to_hub: true
+      - public_repo: true
+      - leaderboard_url: https://huggingface.co/spaces/HuggingFaceH4/open_llm_leaderboard
+      - point_of_contact: researcher@example.com
+      - gated: false
+    
+    metadata:
+      custom_key: custom_value
+  
